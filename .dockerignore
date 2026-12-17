@@ -1,0 +1,7 @@
+**/node_modules
+**/dist
+**/.expo
+**/.turbo
+apps/web/test-results
+apps/web/playwright-report
+.git

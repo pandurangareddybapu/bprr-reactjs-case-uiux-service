@@ -46,3 +46,15 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# monorepo / tooling
+node_modules
+dist
+.expo
+.expo-shared
+web-build
+apps/mobile/ios
+apps/mobile/android
+apps/web/playwright-report
+apps/web/test-results
+*.log

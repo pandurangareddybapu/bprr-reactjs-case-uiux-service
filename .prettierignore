@@ -1,0 +1,13 @@
+node_modules
+dist
+coverage
+.expo
+.turbo
+pnpm-lock.yaml
+packages/api-contracts/src/generated
+apps/web/playwright-report
+apps/web/test-results
+sbom
+docs/licenses
+packages/design-tokens/penpot
+apps/web/public/mockServiceWorker.js

@@ -1,0 +1,33 @@
+{
+  "name": "@cm/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Transport abstraction (web cookie/BFF + native bearer), error normalisation and typed endpoints.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cm/api-contracts": "workspace:*",
+    "@cm/domain": "workspace:*",
+    "@cm/shared-utils": "workspace:*",
+    "@cm/validation": "workspace:*"
+  },
+  "devDependencies": {
+    "@cm/eslint-config": "workspace:*",
+    "@cm/tsconfig": "workspace:*",
+    "msw": "2.15.0",
+    "typescript": "~6.0.3",
+    "vitest": "5.1.2"
+  }
+}

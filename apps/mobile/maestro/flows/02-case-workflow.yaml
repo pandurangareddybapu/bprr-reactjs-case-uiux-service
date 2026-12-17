@@ -1,0 +1,32 @@
+appId: com.example.casemanagement
+name: Find a case, comment on it and see the offline draft persist
+---
+- launchApp
+- runFlow:
+    when:
+      visible: 'Welcome back'
+    file: 01-login.yaml
+- tapOn: 'Search'
+- tapOn: 'Critical'
+- assertVisible:
+    id: 'case-list'
+- tapOn:
+    text: 'CM-.*'
+    index: 0
+- assertVisible: 'Workflow'
+- scrollUntilVisible:
+    element:
+      id: 'comment-input'
+- tapOn:
+    id: 'comment-input'
+- inputText: 'Called the customer from the field'
+- assertVisible: 'Draft saved on this device'
+- stopApp
+- launchApp
+- tapOn: 'Search'
+- tapOn:
+    text: 'CM-.*'
+    index: 0
+- scrollUntilVisible:
+    element:
+      text: 'Called the customer from the field'

@@ -1,0 +1,13 @@
+Case Management Frontend
+========================
+
+This product includes open-source software. The complete, generated inventory of
+third-party packages and their licences is in docs/licenses/inventory.md and the
+CycloneDX SBOM in sbom/cyclonedx.json.
+
+Attributions:
+- Browserslist "caniuse-lite" data © Alexis Deveria, licensed under CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/). Used by build tooling only.
+- Lucide icons, ISC License, © Lucide Contributors.
+- lightningcss, MPL-2.0, © Devon Govett. Used unmodified by build tooling; source at
+  https://github.com/parcel-bundler/lightningcss.

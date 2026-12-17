@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+/**
+ * Direct-dependency report required by the open-source policy (item 8): exact
+ * package, resolved version, purpose, licence, transitive dependency count and
+ * commercial limitations. Writes docs/DEPENDENCIES.md.
+ */
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { installedPackages } from './licenses.mjs';
+import { ROOT, workspacePackages } from './workspace.mjs';
+
+const PURPOSE = {
+  react: 'UI library (web + native)',
+  'react-dom': 'Web renderer',
+  'react-native': 'Native Android/iOS UI',
+  expo: 'Native tooling & device APIs (EAS optional)',
+  'expo-router': 'File-based mobile navigation',
+  'react-router': 'Web routing',
+  '@tanstack/react-query': 'Server state',
+  '@reduxjs/toolkit': 'Client state',
+  'react-redux': 'Redux React bindings',
+  'react-hook-form': 'Form state',
+  '@hookform/resolvers': 'Zod ↔ RHF bridge',
+  zod: 'Runtime validation',
+  '@mui/material': 'Web components (MUI Core only)',
+  '@emotion/react': 'MUI styling engine',
+  '@emotion/styled': 'MUI styling engine',
+  '@tanstack/react-table': 'Headless data tables',
+  '@tanstack/react-virtual': 'List/table virtualisation',
+  recharts: 'Dashboard charts',
+  'lucide-react': 'Icons (web)',
+  'lucide-react-native': 'Icons (native)',
+  'react-native-svg': 'SVG for icons (native)',
+  'react-native-paper': 'Native Material components',
+  'react-native-safe-area-context': 'Safe-area insets',
+  'react-native-screens': 'Native navigation screens',
+  'react-native-reanimated': 'Navigation animations (expo-router peer)',
+  'react-native-worklets': 'Reanimated runtime',
+  'react-native-gesture-handler': 'Gestures (expo-router peer)',
+  'expo-secure-store': 'Keychain/Keystore storage',
+  'expo-local-authentication': 'Biometric gate',
+  'expo-auth-session': 'OIDC + PKCE (system browser)',
+  'expo-web-browser': 'System browser for OIDC',
+  'expo-crypto': 'Crypto for PKCE',
+  'expo-notifications': 'Push notifications (device tokens)',
+  'expo-document-picker': 'Document selection',
+  'expo-image-picker': 'Camera capture',
+  'expo-file-system': 'Downloads & sandbox files',
+  'expo-sharing': 'Native share sheet',
+  'expo-linking': 'Deep links',
+  'expo-constants': 'App constants',
+  'expo-status-bar': 'Status bar',
+  'expo-system-ui': 'System UI colours',
+  '@react-native-community/netinfo': 'Connectivity awareness',
+  msw: 'API mocking (tests, dev, demo)',
+  vite: 'Web dev server & build',
+  '@vitejs/plugin-react': 'Vite React integration',
+  vitest: 'Unit/component tests',
+  jsdom: 'DOM for tests',
+  '@testing-library/react': 'Component tests',
+  '@testing-library/dom': 'Component tests',
+  '@testing-library/user-event': 'Component tests',
+  '@testing-library/jest-dom': 'Test matchers',
+  '@playwright/test': 'Web E2E',
+  '@axe-core/playwright': 'Accessibility tests',
+  typescript: 'Language',
+  'openapi-typescript': 'OpenAPI → TS generator',
+  eslint: 'Linting',
+  'typescript-eslint': 'TS lint rules',
+  '@eslint/js': 'Lint rules',
+  'eslint-plugin-react-hooks': 'Hooks lint rules',
+  globals: 'Lint globals',
+  prettier: 'Formatting',
+  turbo: 'Task orchestration',
+  '@types/react': 'Types',
+  '@types/react-dom': 'Types',
+  '@types/node': 'Types',
+  'react-is': 'Recharts peer',
+};
+const COMMERCIAL = {
+  '@mui/material': 'None for MUI Core (MIT). MUI X Pro/Premium are NOT used.',
+  expo: 'None for SDK/CLI. Hosted EAS is optional and not required.',
+  recharts: 'None',
+  turbo: 'None (remote cache is optional/disabled).',
+};
+
+const installed = installedPackages();
+const byName = new Map();
+for (const p of installed) if (!byName.has(p.name)) byName.set(p.name, p);
+function closure(name, seen = new Set()) {
+  const p = byName.get(name);
+  if (!p || seen.has(name)) return seen;
+  seen.add(name);
+  const optional = p.pkg.peerDependenciesMeta ?? {};
+  for (const d of [
+    ...Object.keys(p.pkg.dependencies ?? {}),
+    ...Object.keys(p.pkg.peerDependencies ?? {}).filter((x) => !optional[x]?.optional),
+  ])
+    closure(d, seen);
+  return seen;
+}
+
+const direct = new Map();
+for (const ws of workspacePackages()) {
+  for (const [kind, deps] of [
+    ['runtime', ws.pkg.dependencies],
+    ['dev', ws.pkg.devDependencies],
+  ]) {
+    for (const name of Object.keys(deps ?? {})) {
+      if (name.startsWith('@cm/')) continue;
+      const entry = direct.get(name) ?? { kinds: new Set(), users: new Set() };
+      entry.kinds.add(kind);
+      entry.users.add(ws.name);
+      direct.set(name, entry);
+    }
+  }
+}
+const rows = [...direct.entries()]
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([name, e]) => {
+    const p = byName.get(name);
+    return `| \`${name}\` | ${p?.version ?? '—'} | ${PURPOSE[name] ?? '—'} | ${p?.license ?? 'UNKNOWN'} | ${e.kinds.has('runtime') ? 'runtime' : 'dev'} | ${Math.max(0, closure(name).size - 1)} | ${COMMERCIAL[name] ?? 'None'} |`;
+  });
+const md = [
+  '# Direct dependency report',
+  '',
+  'Generated by `node tooling/scripts/dependency-report.mjs` from the **resolved** lockfile install. It satisfies item 8 of the [open-source policy](OPEN_SOURCE_POLICY.md). Transitive counts are the unique packages reachable through `dependencies` and required peers.',
+  '',
+  'All direct dependencies are open source. Per policy item 11, this statement is backed by the full transitive scan in [licenses/inventory.md](licenses/inventory.md) and the SBOM in `sbom/cyclonedx.json`; re-run both whenever the lockfile changes.',
+  '',
+  '| Package | Version | Purpose | Licence | Kind | Transitive deps | Commercial limitations |',
+  '| --- | --- | --- | --- | --- | ---: | --- |',
+  ...rows,
+  '',
+].join('\n');
+writeFileSync(join(ROOT, 'docs/DEPENDENCIES.md'), md);
+console.log(`✔ docs/DEPENDENCIES.md written (${rows.length} direct dependencies).`);

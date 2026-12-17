@@ -1,0 +1,6 @@
+# Maestro mobile E2E suite (open-source CLI: https://maestro.mobile.dev).
+# Run against a debug build started with EXPO_PUBLIC_API_MODE=mock:
+#   pnpm --filter @cm/mobile android   # or ios
+#   pnpm --filter @cm/mobile e2e
+flows:
+  - 'flows/*.yaml'

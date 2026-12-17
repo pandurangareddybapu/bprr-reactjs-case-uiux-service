@@ -1,0 +1,58 @@
+{
+  "$comment": "Open-source licence policy (see docs/OPEN_SOURCE_POLICY.md). 'allowed' passes; 'review' needs an entry in 'approved'; anything else (unknown, copyleft-strong, source-available, commercial) fails the build.",
+  "allowed": [
+    "MIT",
+    "MIT-0",
+    "ISC",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "0BSD",
+    "BlueOak-1.0.0",
+    "CC0-1.0",
+    "Unlicense",
+    "Zlib",
+    "Python-2.0",
+    "WTFPL"
+  ],
+  "review": ["MPL-2.0", "CC-BY-4.0", "CC-BY-3.0", "LGPL-2.1", "LGPL-3.0", "EPL-2.0", "OFL-1.1"],
+  "denied": [
+    "GPL-2.0",
+    "GPL-3.0",
+    "AGPL-3.0",
+    "SSPL-1.0",
+    "BUSL-1.1",
+    "Commons-Clause",
+    "Elastic-2.0",
+    "UNLICENSED",
+    "SEE LICENSE IN"
+  ],
+  "approved": {
+    "axe-core": {
+      "license": "MPL-2.0",
+      "scope": "dev",
+      "reason": "Accessibility test engine, test-time only, unmodified; MPL file-level copyleft not triggered. Approved by architecture review."
+    },
+    "@axe-core/playwright": {
+      "license": "MPL-2.0",
+      "scope": "dev",
+      "reason": "Playwright adapter for axe-core; test-time only, unmodified."
+    },
+    "caniuse-lite": {
+      "license": "CC-BY-4.0",
+      "scope": "any",
+      "reason": "Browser-support data used only by build tooling (Browserslist via Vite/Expo); not in shipped bundles. Attribution retained in NOTICE."
+    },
+    "dompurify": {
+      "license": "(MPL-2.0 OR Apache-2.0)",
+      "scope": "any",
+      "reason": "Dual-licensed; used under Apache-2.0."
+    },
+    "lightningcss*": {
+      "license": "MPL-2.0",
+      "scope": "any",
+      "reason": "CSS transformer inside the Vite and Expo (@expo/metro-config) build toolchains; used unmodified at build time, not shipped in app binaries. MPL file-level copyleft not triggered."
+    }
+  },
+  "ignoreScopes": ["@cm"]
+}

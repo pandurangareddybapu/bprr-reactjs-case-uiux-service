@@ -1,0 +1,7 @@
+{
+  "extends": "@cm/tsconfig/react-library.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "include": ["src", "tests", "*.ts"]
+}

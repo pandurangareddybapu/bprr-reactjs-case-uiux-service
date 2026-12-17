@@ -1,0 +1,823 @@
+openapi: 3.1.0
+info:
+  title: Case Management API
+  version: 1.0.0
+  description: >
+    Contract between the Spring Boot case-management services and the web/mobile
+    frontends. The frontend generates its TypeScript DTOs from this file
+    (`pnpm generate:api`); it never imports backend entities. In production this
+    file is exported from the backend (springdoc-openapi) and pinned here.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+  - bearer: []
+tags:
+  - name: session
+  - name: cases
+  - name: customers
+  - name: tasks
+  - name: notifications
+  - name: dashboard
+  - name: directory
+paths:
+  /me:
+    get:
+      tags: [session]
+      operationId: getCurrentUser
+      responses:
+        '200':
+          {
+            description: Current user,
+            content: { application/json: { schema: { $ref: '#/components/schemas/User' } } },
+          }
+        '401': { $ref: '#/components/responses/Problem' }
+  /auth/session:
+    post:
+      tags: [session]
+      operationId: createSession
+      description: Development-only credential exchange used by the mock identity provider. Production uses OIDC Authorization Code + PKCE.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/LoginRequest' } } }
+      responses:
+        '200':
+          {
+            description: Session created,
+            content:
+              { application/json: { schema: { $ref: '#/components/schemas/SessionResponse' } } },
+          }
+        '401': { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [session]
+      operationId: deleteSession
+      responses:
+        '204': { description: Signed out }
+  /cases:
+    get:
+      tags: [cases]
+      operationId: searchCases
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/Sort'
+        - { name: q, in: query, schema: { type: string } }
+        - {
+            name: status,
+            in: query,
+            schema: { type: array, items: { $ref: '#/components/schemas/CaseStatus' } },
+          }
+        - {
+            name: priority,
+            in: query,
+            schema: { type: array, items: { $ref: '#/components/schemas/Priority' } },
+          }
+        - {
+            name: category,
+            in: query,
+            schema: { type: array, items: { $ref: '#/components/schemas/CaseCategory' } },
+          }
+        - {
+            name: slaState,
+            in: query,
+            schema: { type: array, items: { $ref: '#/components/schemas/SlaState' } },
+          }
+        - { name: assigneeId, in: query, schema: { type: string } }
+        - { name: teamId, in: query, schema: { type: string } }
+        - { name: customerId, in: query, schema: { type: string } }
+        - { name: unassigned, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          {
+            description: Page of cases,
+            content: { application/json: { schema: { $ref: '#/components/schemas/CasePage' } } },
+          }
+    post:
+      tags: [cases]
+      operationId: createCase
+      requestBody:
+        required: true
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/CreateCaseRequest' } } }
+      responses:
+        '201':
+          {
+            description: Created,
+            content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } },
+          }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /cases/export:
+    get:
+      tags: [cases]
+      operationId: exportCases
+      description: Audited CSV export. Requires `case:export`.
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - {
+            name: status,
+            in: query,
+            schema: { type: array, items: { $ref: '#/components/schemas/CaseStatus' } },
+          }
+      responses:
+        '200': { description: CSV, content: { text/csv: { schema: { type: string } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+  /cases/bulk-assignment:
+    post:
+      tags: [cases]
+      operationId: bulkAssignCases
+      requestBody:
+        required: true
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/BulkAssignRequest' } } }
+      responses:
+        '200':
+          {
+            description: Result,
+            content: { application/json: { schema: { $ref: '#/components/schemas/BulkResult' } } },
+          }
+        '403': { $ref: '#/components/responses/Problem' }
+  /cases/{caseId}:
+    parameters: [{ $ref: '#/components/parameters/CaseId' }]
+    get:
+      tags: [cases]
+      operationId: getCase
+      responses:
+        '200':
+          {
+            description: Case,
+            content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } },
+          }
+        '404': { $ref: '#/components/responses/Problem' }
+    patch:
+      tags: [cases]
+      operationId: updateCase
+      parameters:
+        - {
+            name: If-Match,
+            in: header,
+            required: false,
+            schema: { type: string },
+            description: Optimistic concurrency version,
+          }
+      requestBody:
+        required: true
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/UpdateCaseRequest' } } }
+      responses:
+        '200':
+          {
+            description: Updated,
+            content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } },
+          }
+        '409': { $ref: '#/components/responses/Problem' }
+  /cases/{caseId}/transitions:
+    parameters: [{ $ref: '#/components/parameters/CaseId' }]
+    post:
+      tags: [cases]
+      operationId: transitionCase
+      requestBody:
+        required: true
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/TransitionRequest' } } }
+      responses:
+        '200':
+          {
+            description: Updated,
+            content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } },
+          }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /cases/{caseId}/assignment:
+    parameters: [{ $ref: '#/components/parameters/CaseId' }]
+    put:
+      tags: [cases]
+      operationId: assignCase
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AssignRequest' } } }
+      responses:
+        '200':
+          {
+            description: Updated,
+            content: { application/json: { schema: { $ref: '#/components/schemas/CaseDetail' } } },
+          }
+  /cases/{caseId}/activities:
+    parameters: [{ $ref: '#/components/parameters/CaseId' }]
+    get:
+      tags: [cases]
+      operationId: listCaseActivities
+      responses:
+        '200':
+          {
+            description: Activities,
+            content:
+              {
+                application/json:
+                  { schema: { type: array, items: { $ref: '#/components/schemas/Activity' } } },
+              },
+          }
+  /cases/{caseId}/comments:
+    parameters: [{ $ref: '#/components/parameters/CaseId' }]
+    post:
+      tags: [cases]
+      operationId: addCaseComment
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CommentRequest' } } }
+      responses:
+        '201':
+          {
+            description: Created,
+            content: { application/json: { schema: { $ref: '#/components/schemas/Activity' } } },
+          }
+  /cases/{caseId}/documents:
+    parameters: [{ $ref: '#/components/parameters/CaseId' }]
+    get:
+      tags: [cases]
+      operationId: listCaseDocuments
+      responses:
+        '200':
+          {
+            description: Documents,
+            content:
+              {
+                application/json:
+                  {
+                    schema:
+                      { type: array, items: { $ref: '#/components/schemas/DocumentMetadata' } },
+                  },
+              },
+          }
+    post:
+      tags: [cases]
+      operationId: uploadCaseDocument
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          {
+            description: Uploaded,
+            content:
+              { application/json: { schema: { $ref: '#/components/schemas/DocumentMetadata' } } },
+          }
+        '413': { $ref: '#/components/responses/Problem' }
+  /documents:
+    get:
+      tags: [cases]
+      operationId: searchDocuments
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        '200':
+          {
+            description: Page of documents,
+            content:
+              { application/json: { schema: { $ref: '#/components/schemas/DocumentPage' } } },
+          }
+  /documents/{documentId}/content:
+    get:
+      tags: [cases]
+      operationId: downloadDocument
+      parameters: [{ name: documentId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          {
+            description: Binary content,
+            content: { application/octet-stream: { schema: { type: string, format: binary } } },
+          }
+  /customers:
+    get:
+      tags: [customers]
+      operationId: searchCustomers
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/Sort'
+        - { name: q, in: query, schema: { type: string } }
+        - {
+            name: status,
+            in: query,
+            schema: { type: array, items: { $ref: '#/components/schemas/CustomerStatus' } },
+          }
+        - {
+            name: segment,
+            in: query,
+            schema: { type: array, items: { $ref: '#/components/schemas/CustomerSegment' } },
+          }
+      responses:
+        '200':
+          {
+            description: Page of customers,
+            content:
+              { application/json: { schema: { $ref: '#/components/schemas/CustomerPage' } } },
+          }
+  /customers/{customerId}:
+    get:
+      tags: [customers]
+      operationId: getCustomer
+      parameters: [{ name: customerId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          {
+            description: Customer,
+            content: { application/json: { schema: { $ref: '#/components/schemas/Customer' } } },
+          }
+        '404': { $ref: '#/components/responses/Problem' }
+  /tasks:
+    get:
+      tags: [tasks]
+      operationId: listMyTasks
+      parameters:
+        - {
+            name: status,
+            in: query,
+            schema: { type: array, items: { $ref: '#/components/schemas/TaskStatus' } },
+          }
+      responses:
+        '200':
+          {
+            description: Tasks,
+            content:
+              {
+                application/json:
+                  { schema: { type: array, items: { $ref: '#/components/schemas/Task' } } },
+              },
+          }
+  /tasks/{taskId}:
+    patch:
+      tags: [tasks]
+      operationId: updateTask
+      parameters: [{ name: taskId, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          { application/json: { schema: { $ref: '#/components/schemas/UpdateTaskRequest' } } }
+      responses:
+        '200':
+          {
+            description: Task,
+            content: { application/json: { schema: { $ref: '#/components/schemas/Task' } } },
+          }
+  /notifications:
+    get:
+      tags: [notifications]
+      operationId: listNotifications
+      responses:
+        '200':
+          {
+            description: Notifications,
+            content:
+              {
+                application/json:
+                  { schema: { type: array, items: { $ref: '#/components/schemas/Notification' } } },
+              },
+          }
+  /notifications/{notificationId}/read:
+    post:
+      tags: [notifications]
+      operationId: markNotificationRead
+      parameters: [{ name: notificationId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '204': { description: Marked }
+  /notifications/read-all:
+    post:
+      tags: [notifications]
+      operationId: markAllNotificationsRead
+      responses:
+        '204': { description: Marked }
+  /dashboard/summary:
+    get:
+      tags: [dashboard]
+      operationId: getDashboardSummary
+      parameters:
+        - { name: teamId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          {
+            description: Summary,
+            content:
+              { application/json: { schema: { $ref: '#/components/schemas/DashboardSummary' } } },
+          }
+  /users:
+    get:
+      tags: [directory]
+      operationId: listUsers
+      parameters:
+        - { name: teamId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          {
+            description: Users,
+            content:
+              {
+                application/json:
+                  { schema: { type: array, items: { $ref: '#/components/schemas/UserSummary' } } },
+              },
+          }
+  /teams:
+    get:
+      tags: [directory]
+      operationId: listTeams
+      responses:
+        '200':
+          {
+            description: Teams,
+            content:
+              {
+                application/json:
+                  { schema: { type: array, items: { $ref: '#/components/schemas/TeamWorkload' } } },
+              },
+          }
+components:
+  securitySchemes:
+    session:
+      { type: apiKey, in: cookie, name: CM_SESSION, description: BFF HttpOnly session cookie (web) }
+    bearer: { type: http, scheme: bearer, description: OIDC access token (mobile) }
+  parameters:
+    CaseId: { name: caseId, in: path, required: true, schema: { type: string } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+    Size:
+      { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+    Sort: { name: sort, in: query, description: 'field,asc|desc', schema: { type: string } }
+  responses:
+    Problem:
+      description: RFC 9457 problem details
+      content:
+        { application/problem+json: { schema: { $ref: '#/components/schemas/ProblemDetail' } } }
+  schemas:
+    CaseStatus:
+      { type: string, enum: [NEW, IN_PROGRESS, PENDING_CUSTOMER, ESCALATED, RESOLVED, CLOSED] }
+    Priority: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+    CaseCategory: { type: string, enum: [BILLING, TECHNICAL, COMPLAINT, ACCOUNT, FRAUD, GENERAL] }
+    Channel: { type: string, enum: [EMAIL, PHONE, WEB, MOBILE, BRANCH] }
+    SlaState: { type: string, enum: [ON_TRACK, AT_RISK, BREACHED, MET, PAUSED] }
+    CustomerStatus: { type: string, enum: [ACTIVE, INACTIVE, SUSPENDED] }
+    CustomerSegment: { type: string, enum: [RETAIL, BUSINESS, PREMIUM] }
+    RiskRating: { type: string, enum: [LOW, MEDIUM, HIGH] }
+    TaskStatus: { type: string, enum: [OPEN, IN_PROGRESS, DONE] }
+    Role: { type: string, enum: [AGENT, SUPERVISOR, AUDITOR, ADMIN] }
+    ActivityType:
+      {
+        type: string,
+        enum: [CREATED, STATUS_CHANGED, COMMENT, ASSIGNED, DOCUMENT_ADDED, PRIORITY_CHANGED],
+      }
+    NotificationType:
+      { type: string, enum: [CASE_ASSIGNED, SLA_AT_RISK, SLA_BREACHED, COMMENT, SYSTEM] }
+    PageMeta:
+      type: object
+      required: [page, size, totalElements, totalPages]
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer }
+        totalPages: { type: integer }
+    CaseSummary:
+      type: object
+      required:
+        [
+          id,
+          caseNumber,
+          title,
+          status,
+          priority,
+          category,
+          channel,
+          customerId,
+          customerName,
+          teamId,
+          teamName,
+          createdAt,
+          updatedAt,
+          dueAt,
+          slaState,
+          version,
+        ]
+      properties:
+        id: { type: string }
+        caseNumber: { type: string, examples: [CM-10042] }
+        title: { type: string }
+        status: { $ref: '#/components/schemas/CaseStatus' }
+        priority: { $ref: '#/components/schemas/Priority' }
+        category: { $ref: '#/components/schemas/CaseCategory' }
+        channel: { $ref: '#/components/schemas/Channel' }
+        customerId: { type: string }
+        customerName: { type: string }
+        assigneeId: { type: [string, 'null'] }
+        assigneeName: { type: [string, 'null'] }
+        teamId: { type: string }
+        teamName: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        dueAt: { type: string, format: date-time }
+        resolvedAt: { type: [string, 'null'], format: date-time }
+        slaState: { $ref: '#/components/schemas/SlaState' }
+        tags: { type: array, items: { type: string } }
+        version: { type: integer, description: Optimistic-locking version }
+    CaseDetail:
+      allOf:
+        - $ref: '#/components/schemas/CaseSummary'
+        - type: object
+          required: [description, allowedTransitions, documentCount]
+          properties:
+            description: { type: string }
+            allowedTransitions:
+              {
+                type: array,
+                items: { $ref: '#/components/schemas/CaseStatus' },
+                description: Transitions the backend allows for the current user,
+              }
+            documentCount: { type: integer }
+    CasePage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [content]
+          properties:
+            content: { type: array, items: { $ref: '#/components/schemas/CaseSummary' } }
+    CreateCaseRequest:
+      type: object
+      required: [title, description, priority, category, channel, customerId, teamId]
+      properties:
+        title: { type: string, minLength: 5, maxLength: 120 }
+        description: { type: string, minLength: 10, maxLength: 4000 }
+        priority: { $ref: '#/components/schemas/Priority' }
+        category: { $ref: '#/components/schemas/CaseCategory' }
+        channel: { $ref: '#/components/schemas/Channel' }
+        customerId: { type: string }
+        teamId: { type: string }
+        assigneeId: { type: [string, 'null'] }
+        tags: { type: array, items: { type: string }, maxItems: 10 }
+    UpdateCaseRequest:
+      type: object
+      properties:
+        title: { type: string }
+        description: { type: string }
+        priority: { $ref: '#/components/schemas/Priority' }
+        category: { $ref: '#/components/schemas/CaseCategory' }
+        tags: { type: array, items: { type: string } }
+    TransitionRequest:
+      type: object
+      required: [targetStatus]
+      properties:
+        targetStatus: { $ref: '#/components/schemas/CaseStatus' }
+        comment: { type: string, maxLength: 2000 }
+    AssignRequest:
+      type: object
+      required: [teamId]
+      properties:
+        teamId: { type: string }
+        assigneeId: { type: [string, 'null'] }
+    BulkAssignRequest:
+      type: object
+      required: [caseIds, assigneeId]
+      properties:
+        caseIds: { type: array, items: { type: string }, minItems: 1, maxItems: 100 }
+        assigneeId: { type: string }
+    BulkResult:
+      type: object
+      required: [updated, failed]
+      properties:
+        updated: { type: integer }
+        failed: { type: array, items: { type: string } }
+    CommentRequest:
+      type: object
+      required: [body, internal]
+      properties:
+        body: { type: string, minLength: 1, maxLength: 4000 }
+        internal: { type: boolean }
+    Activity:
+      type: object
+      required: [id, caseId, type, actorName, createdAt]
+      properties:
+        id: { type: string }
+        caseId: { type: string }
+        type: { $ref: '#/components/schemas/ActivityType' }
+        actorName: { type: string }
+        message: { type: [string, 'null'] }
+        fromValue: { type: [string, 'null'] }
+        toValue: { type: [string, 'null'] }
+        internal: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    DocumentMetadata:
+      type: object
+      required: [id, caseId, fileName, contentType, sizeBytes, uploadedBy, uploadedAt]
+      properties:
+        id: { type: string }
+        caseId: { type: string }
+        caseNumber: { type: string }
+        fileName: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer }
+        uploadedBy: { type: string }
+        uploadedAt: { type: string, format: date-time }
+    DocumentPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [content]
+          properties:
+            content: { type: array, items: { $ref: '#/components/schemas/DocumentMetadata' } }
+    Address:
+      type: object
+      required: [line1, city, postalCode, country]
+      properties:
+        line1: { type: string }
+        line2: { type: [string, 'null'] }
+        city: { type: string }
+        postalCode: { type: string }
+        country: { type: string }
+    Customer:
+      type: object
+      required:
+        [
+          id,
+          customerNumber,
+          name,
+          email,
+          phone,
+          status,
+          segment,
+          riskRating,
+          openCases,
+          createdAt,
+          sensitiveMasked,
+        ]
+      properties:
+        id: { type: string }
+        customerNumber: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        status: { $ref: '#/components/schemas/CustomerStatus' }
+        segment: { $ref: '#/components/schemas/CustomerSegment' }
+        riskRating: { $ref: '#/components/schemas/RiskRating' }
+        dateOfBirth: { type: [string, 'null'], format: date }
+        address: { oneOf: [{ $ref: '#/components/schemas/Address' }, { type: 'null' }] }
+        openCases: { type: integer }
+        createdAt: { type: string, format: date-time }
+        sensitiveMasked:
+          { type: boolean, description: True when the backend masked PII for this caller }
+    CustomerPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [content]
+          properties:
+            content: { type: array, items: { $ref: '#/components/schemas/Customer' } }
+    Task:
+      type: object
+      required: [id, caseId, caseNumber, title, status, priority, dueAt]
+      properties:
+        id: { type: string }
+        caseId: { type: string }
+        caseNumber: { type: string }
+        title: { type: string }
+        status: { $ref: '#/components/schemas/TaskStatus' }
+        priority: { $ref: '#/components/schemas/Priority' }
+        dueAt: { type: string, format: date-time }
+    UpdateTaskRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: '#/components/schemas/TaskStatus' }
+    Notification:
+      type: object
+      required: [id, type, title, body, read, createdAt]
+      properties:
+        id: { type: string }
+        type: { $ref: '#/components/schemas/NotificationType' }
+        title: { type: string }
+        body: { type: string }
+        caseId: { type: [string, 'null'] }
+        read: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    Team:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+    TeamWorkload:
+      allOf:
+        - $ref: '#/components/schemas/Team'
+        - type: object
+          required: [openCases, unassigned, members, capacity]
+          properties:
+            openCases: { type: integer }
+            unassigned: { type: integer }
+            members: { type: integer }
+            capacity: { type: integer }
+    UserSummary:
+      type: object
+      required: [id, displayName, teamIds, roles]
+      properties:
+        id: { type: string }
+        displayName: { type: string }
+        teamIds: { type: array, items: { type: string } }
+        roles: { type: array, items: { $ref: '#/components/schemas/Role' } }
+        openCases: { type: integer }
+    User:
+      type: object
+      required: [id, username, displayName, email, roles, permissions, teams]
+      properties:
+        id: { type: string }
+        username: { type: string }
+        displayName: { type: string }
+        email: { type: string }
+        roles: { type: array, items: { $ref: '#/components/schemas/Role' } }
+        permissions:
+          {
+            type: array,
+            items: { type: string },
+            description: Effective permissions computed by the backend,
+          }
+        teams: { type: array, items: { $ref: '#/components/schemas/Team' } }
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string }
+    SessionResponse:
+      type: object
+      required: [user, expiresAt]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        accessToken:
+          {
+            type: string,
+            description: Only returned to native clients; web uses the HttpOnly cookie,
+          }
+        expiresAt: { type: string, format: date-time }
+    KpiValue:
+      type: object
+      required: [value, previous]
+      properties:
+        value: { type: number }
+        previous: { type: number }
+    TrendPoint:
+      type: object
+      required: [date, created, resolved]
+      properties:
+        date: { type: string, format: date }
+        created: { type: integer }
+        resolved: { type: integer }
+    CountByKey:
+      type: object
+      required: [key, count]
+      properties:
+        key: { type: string }
+        count: { type: integer }
+    DashboardSummary:
+      type: object
+      required:
+        [
+          openCases,
+          slaAtRisk,
+          slaBreached,
+          resolvedToday,
+          avgResolutionHours,
+          csat,
+          trend,
+          byStatus,
+          byPriority,
+          attention,
+        ]
+      properties:
+        openCases: { $ref: '#/components/schemas/KpiValue' }
+        slaAtRisk: { $ref: '#/components/schemas/KpiValue' }
+        slaBreached: { $ref: '#/components/schemas/KpiValue' }
+        resolvedToday: { $ref: '#/components/schemas/KpiValue' }
+        avgResolutionHours: { $ref: '#/components/schemas/KpiValue' }
+        csat: { $ref: '#/components/schemas/KpiValue' }
+        trend: { type: array, items: { $ref: '#/components/schemas/TrendPoint' } }
+        byStatus: { type: array, items: { $ref: '#/components/schemas/CountByKey' } }
+        byPriority: { type: array, items: { $ref: '#/components/schemas/CountByKey' } }
+        attention: { type: array, items: { $ref: '#/components/schemas/CaseSummary' } }
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field: { type: string }
+        message: { type: string }
+    ProblemDetail:
+      type: object
+      required: [title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        correlationId: { type: string }
+        errors: { type: array, items: { $ref: '#/components/schemas/FieldError' } }
