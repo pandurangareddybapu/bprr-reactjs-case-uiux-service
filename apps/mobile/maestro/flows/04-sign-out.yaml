@@ -1,0 +1,15 @@
+appId: com.example.casemanagement
+name: Sign out clears the session
+---
+- launchApp
+- runFlow:
+    when:
+      visible: 'Welcome back'
+    file: 01-login.yaml
+- tapOn: 'Profile'
+- scrollUntilVisible:
+    element:
+      id: 'sign-out'
+- tapOn:
+    id: 'sign-out'
+- assertVisible: 'Welcome back'

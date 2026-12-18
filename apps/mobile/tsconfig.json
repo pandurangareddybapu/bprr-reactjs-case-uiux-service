@@ -1,0 +1,10 @@
+{
+  "extends": "@cm/tsconfig/react-library.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": ["ES2023", "DOM"],
+    "types": [],
+    "allowJs": false
+  },
+  "include": ["app", "src", "app.config.ts", ".expo/types/**/*.ts", "expo-env.d.ts"]
+}

@@ -1,0 +1,16 @@
+appId: com.example.casemanagement
+name: Sign in and land on the dashboard
+---
+- launchApp:
+    clearState: true
+- assertVisible: 'Welcome back'
+- tapOn:
+    id: 'login-username'
+- inputText: 'agent'
+- tapOn:
+    id: 'login-password'
+- inputText: 'demo'
+- tapOn:
+    id: 'login-submit'
+- assertVisible: 'Open cases'
+- assertVisible: 'Cases needing attention'

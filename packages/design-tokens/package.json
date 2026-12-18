@@ -1,0 +1,26 @@
+{
+  "name": "@cm/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Colour, typography, spacing, radius, elevation, breakpoint, focus and semantic theme tokens shared by web and native.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@cm/eslint-config": "workspace:*",
+    "@cm/tsconfig": "workspace:*",
+    "typescript": "~6.0.3",
+    "vitest": "5.1.2"
+  }
+}

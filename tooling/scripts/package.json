@@ -1,0 +1,7 @@
+{
+  "name": "@cm/scripts",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Repository governance scripts: package boundaries, licence policy, SBOM, design-token export."
+}

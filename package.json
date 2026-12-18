@@ -1,0 +1,37 @@
+{
+  "name": "case-management-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Reusable, cross-platform Case Management UI/UX: React web + React Native (Expo) mobile in one governed monorepo.",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev:web": "turbo run dev --filter=@cm/web",
+    "dev:mobile": "pnpm --filter @cm/mobile start",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "e2e:web": "pnpm --filter @cm/web e2e",
+    "generate:api": "pnpm --filter @cm/api-contracts generate",
+    "check:boundaries": "node tooling/scripts/check-boundaries.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "pnpm format:check && pnpm check:boundaries && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm licenses:check",
+    "licenses:check": "node tooling/scripts/license-check.mjs",
+    "sbom": "node tooling/scripts/generate-sbom.mjs",
+    "tokens:penpot": "node tooling/scripts/export-penpot-tokens.mjs",
+    "deps:report": "node tooling/scripts/dependency-report.mjs",
+    "governance": "pnpm check:boundaries && pnpm licenses:check && pnpm sbom && pnpm deps:report"
+  },
+  "devDependencies": {
+    "@cm/eslint-config": "workspace:*",
+    "@cm/tsconfig": "workspace:*",
+    "prettier": "3.10.3",
+    "turbo": "2.11.17",
+    "typescript": "~6.0.3",
+    "@types/node": "22.20.8"
+  }
+}
